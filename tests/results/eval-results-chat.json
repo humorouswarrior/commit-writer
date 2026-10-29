@@ -1,0 +1,877 @@
+{
+  "model": "chat",
+  "summary": {
+    "format": 52,
+    "type": 52,
+    "relevant": 52,
+    "imperative": 52,
+    "grounded": 52,
+    "breaking": 2,
+    "breaking_of": 2,
+    "body": 26,
+    "all_ok": 52,
+    "avg_seconds": 1.3
+  },
+  "results": [
+    {
+      "scenario": "pagination off-by-one",
+      "body": false,
+      "message": "fix(app): correct pagination slice to exclude extra item",
+      "scores": {
+        "format": true,
+        "type": true,
+        "relevant": true,
+        "imperative": true,
+        "grounded": true
+      },
+      "invented": [],
+      "seconds": 5.1,
+      "ok": true,
+      "error": ""
+    },
+    {
+      "scenario": "pagination off-by-one",
+      "body": true,
+      "message": "fix(app): correct pagination slice range\n\n- Remove the +1 offset from the end of the items slice\n- Ensure the returned page size matches the requested size exactly",
+      "scores": {
+        "format": true,
+        "type": true,
+        "relevant": true,
+        "imperative": true,
+        "grounded": true,
+        "body": true
+      },
+      "invented": [],
+      "seconds": 1.3,
+      "ok": true,
+      "error": ""
+    },
+    {
+      "scenario": "new --verbose flag",
+      "body": false,
+      "message": "feat(cli): add verbose flag for detailed output",
+      "scores": {
+        "format": true,
+        "type": true,
+        "relevant": true,
+        "imperative": true,
+        "grounded": true
+      },
+      "invented": [],
+      "seconds": 0.7,
+      "ok": true,
+      "error": ""
+    },
+    {
+      "scenario": "new --verbose flag",
+      "body": true,
+      "message": "feat(cli): add verbose flag\n\n- Add a -v/--verbose command-line argument\n- Implement logic to print processing details when verbose mode is enabled\n- Improve user feedback during execution",
+      "scores": {
+        "format": true,
+        "type": true,
+        "relevant": true,
+        "imperative": true,
+        "grounded": true,
+        "body": true
+      },
+      "invented": [],
+      "seconds": 1.5,
+      "ok": true,
+      "error": ""
+    },
+    {
+      "scenario": "README install section",
+      "body": false,
+      "message": "docs(readme): add installation instructions and python version",
+      "scores": {
+        "format": true,
+        "type": true,
+        "relevant": true,
+        "imperative": true,
+        "grounded": true
+      },
+      "invented": [],
+      "seconds": 0.7,
+      "ok": true,
+      "error": ""
+    },
+    {
+      "scenario": "README install section",
+      "body": true,
+      "message": "docs(readme): add installation instructions\n\n- Add installation command using pip\n- Specify Python 3.10+ requirement\n- Improve documentation structure",
+      "scores": {
+        "format": true,
+        "type": true,
+        "relevant": true,
+        "imperative": true,
+        "grounded": true,
+        "body": true
+      },
+      "invented": [],
+      "seconds": 1.2,
+      "ok": true,
+      "error": ""
+    },
+    {
+      "scenario": "tests for parse_date",
+      "body": false,
+      "message": "test(dates): add unit tests for parse_date function",
+      "scores": {
+        "format": true,
+        "type": true,
+        "relevant": true,
+        "imperative": true,
+        "grounded": true
+      },
+      "invented": [],
+      "seconds": 0.8,
+      "ok": true,
+      "error": ""
+    },
+    {
+      "scenario": "tests for parse_date",
+      "body": true,
+      "message": "test(dates): add unit tests for date parsing\n\n- Add test case for valid ISO date format\n- Add test case for handling invalid input strings\n- Use pytest to verify parse_date functionality",
+      "scores": {
+        "format": true,
+        "type": true,
+        "relevant": true,
+        "imperative": true,
+        "grounded": true,
+        "body": true
+      },
+      "invented": [],
+      "seconds": 1.5,
+      "ok": true,
+      "error": ""
+    },
+    {
+      "scenario": "extract duplicated helper",
+      "body": false,
+      "message": "refactor(report): extract row formatting into a helper function",
+      "scores": {
+        "format": true,
+        "type": true,
+        "relevant": true,
+        "imperative": true,
+        "grounded": true
+      },
+      "invented": [],
+      "seconds": 0.9,
+      "ok": true,
+      "error": ""
+    },
+    {
+      "scenario": "extract duplicated helper",
+      "body": true,
+      "message": "refactor(report): extract row formatting to helper function\n\n- Extract row string generation into a private `_row` function\n- Replace manual loops with generator expressions in `users_csv` and `admins_csv`\n- Reduce code duplication across CSV generation functions",
+      "scores": {
+        "format": true,
+        "type": true,
+        "relevant": true,
+        "imperative": true,
+        "grounded": true,
+        "body": true
+      },
+      "invented": [],
+      "seconds": 2.0,
+      "ok": true,
+      "error": ""
+    },
+    {
+      "scenario": "list \u2192 set lookup",
+      "body": false,
+      "message": "perf(filter): use a set for O(1) membership lookups",
+      "scores": {
+        "format": true,
+        "type": true,
+        "relevant": true,
+        "imperative": true,
+        "grounded": true
+      },
+      "invented": [],
+      "seconds": 0.9,
+      "ok": true,
+      "error": ""
+    },
+    {
+      "scenario": "list \u2192 set lookup",
+      "body": true,
+      "message": "perf(filter): optimize membership check in known function\n\n- Convert allowed_list to a set to achieve O(1) lookup time\n- Improve performance for large input lists\n- Reduce time complexity from O(n) to O(1) per element check",
+      "scores": {
+        "format": true,
+        "type": true,
+        "relevant": true,
+        "imperative": true,
+        "grounded": true,
+        "body": true
+      },
+      "invented": [],
+      "seconds": 1.8,
+      "ok": true,
+      "error": ""
+    },
+    {
+      "scenario": "formatting only",
+      "body": false,
+      "message": "style(util): fix indentation and spacing in add and sub functions",
+      "scores": {
+        "format": true,
+        "type": true,
+        "relevant": true,
+        "imperative": true,
+        "grounded": true
+      },
+      "invented": [],
+      "seconds": 0.8,
+      "ok": true,
+      "error": ""
+    },
+    {
+      "scenario": "formatting only",
+      "body": true,
+      "message": "style(util): fix indentation and spacing\n\n- Update indentation to 4 spaces\n- Add consistent spacing around operators\n- Add blank lines between function definitions",
+      "scores": {
+        "format": true,
+        "type": true,
+        "relevant": true,
+        "imperative": true,
+        "grounded": true,
+        "body": true
+      },
+      "invented": [],
+      "seconds": 1.3,
+      "ok": true,
+      "error": ""
+    },
+    {
+      "scenario": "GitHub Actions workflow",
+      "body": false,
+      "message": "ci(workflows): add test workflow for python projects",
+      "scores": {
+        "format": true,
+        "type": true,
+        "relevant": true,
+        "imperative": true,
+        "grounded": true
+      },
+      "invented": [],
+      "seconds": 0.8,
+      "ok": true,
+      "error": ""
+    },
+    {
+      "scenario": "GitHub Actions workflow",
+      "body": true,
+      "message": "ci(workflows): add test workflow\n\n- Create a new GitHub Actions workflow for testing\n- Trigger tests on push and pull_request events\n- Configure environment with Python 3.12\n- Install pytest and execute test suite automatically",
+      "scores": {
+        "format": true,
+        "type": true,
+        "relevant": true,
+        "imperative": true,
+        "grounded": true,
+        "body": true
+      },
+      "invented": [],
+      "seconds": 1.6,
+      "ok": true,
+      "error": ""
+    },
+    {
+      "scenario": "dependency bump",
+      "body": false,
+      "message": "build: update requests version to 2.32.3",
+      "scores": {
+        "format": true,
+        "type": true,
+        "relevant": true,
+        "imperative": true,
+        "grounded": true
+      },
+      "invented": [],
+      "seconds": 0.8,
+      "ok": true,
+      "error": ""
+    },
+    {
+      "scenario": "dependency bump",
+      "body": true,
+      "message": "build: update requests dependency\n\n- Upgrade requests from 2.31.0 to 2.32.3\n- Ensure compatibility with the latest security patches",
+      "scores": {
+        "format": true,
+        "type": true,
+        "relevant": true,
+        "imperative": true,
+        "grounded": true,
+        "body": true
+      },
+      "invented": [],
+      "seconds": 1.3,
+      "ok": true,
+      "error": ""
+    },
+    {
+      "scenario": "None check before strip",
+      "body": false,
+      "message": "fix(handler): handle None value in clean_name function",
+      "scores": {
+        "format": true,
+        "type": true,
+        "relevant": true,
+        "imperative": true,
+        "grounded": true
+      },
+      "invented": [],
+      "seconds": 0.7,
+      "ok": true,
+      "error": ""
+    },
+    {
+      "scenario": "None check before strip",
+      "body": true,
+      "message": "fix(handler): handle None value in clean_name\n\n- Check if 'name' key exists and is not None before calling strip()\n- Return an empty string if 'name' is missing from the form\n- Prevent potential AttributeError when processing empty form data",
+      "scores": {
+        "format": true,
+        "type": true,
+        "relevant": true,
+        "imperative": true,
+        "grounded": true,
+        "body": true
+      },
+      "invented": [],
+      "seconds": 1.8,
+      "ok": true,
+      "error": ""
+    },
+    {
+      "scenario": "health endpoint",
+      "body": false,
+      "message": "feat(api): add health check endpoint",
+      "scores": {
+        "format": true,
+        "type": true,
+        "relevant": true,
+        "imperative": true,
+        "grounded": true
+      },
+      "invented": [],
+      "seconds": 0.6,
+      "ok": true,
+      "error": ""
+    },
+    {
+      "scenario": "health endpoint",
+      "body": true,
+      "message": "feat(api): add health check endpoint\n\n- Add a new GET /health endpoint\n- Return a JSON object with status healthy\n- Improve monitoring capabilities for the server",
+      "scores": {
+        "format": true,
+        "type": true,
+        "relevant": true,
+        "imperative": true,
+        "grounded": true,
+        "body": true
+      },
+      "invented": [],
+      "seconds": 1.3,
+      "ok": true,
+      "error": ""
+    },
+    {
+      "scenario": ".gitignore update",
+      "body": false,
+      "message": "chore(.gitignore): add environment and python cache files",
+      "scores": {
+        "format": true,
+        "type": true,
+        "relevant": true,
+        "imperative": true,
+        "grounded": true
+      },
+      "invented": [],
+      "seconds": 0.6,
+      "ok": true,
+      "error": ""
+    },
+    {
+      "scenario": ".gitignore update",
+      "body": true,
+      "message": "chore(.gitignore): add environment and python cache files\n\n- Add .env to ignore list to prevent leaking secrets\n- Add __pycache__/ to ignore compiled python files\n- Add .venv/ to ignore virtual environment directory",
+      "scores": {
+        "format": true,
+        "type": true,
+        "relevant": true,
+        "imperative": true,
+        "grounded": true,
+        "body": true
+      },
+      "invented": [],
+      "seconds": 1.6,
+      "ok": true,
+      "error": ""
+    },
+    {
+      "scenario": "SQL injection fix",
+      "body": false,
+      "message": "fix(db): use parameterized query to prevent SQL injection",
+      "scores": {
+        "format": true,
+        "type": true,
+        "relevant": true,
+        "imperative": true,
+        "grounded": true
+      },
+      "invented": [],
+      "seconds": 0.7,
+      "ok": true,
+      "error": ""
+    },
+    {
+      "scenario": "SQL injection fix",
+      "body": true,
+      "message": "fix(db): use parameterized queries to prevent SQL injection\n\n- Replace string formatting with parameterized queries in find_user\n- Improve security by preventing SQL injection vulnerabilities\n- Use a tuple to pass the name parameter to the execute method",
+      "scores": {
+        "format": true,
+        "type": true,
+        "relevant": true,
+        "imperative": true,
+        "grounded": true,
+        "body": true
+      },
+      "invented": [],
+      "seconds": 1.6,
+      "ok": true,
+      "error": ""
+    },
+    {
+      "scenario": "typo fixes in docstrings",
+      "body": false,
+      "message": "docs(geo): fix typos in distance function docstring",
+      "scores": {
+        "format": true,
+        "type": true,
+        "relevant": true,
+        "imperative": true,
+        "grounded": true
+      },
+      "invented": [],
+      "seconds": 0.7,
+      "ok": true,
+      "error": ""
+    },
+    {
+      "scenario": "typo fixes in docstrings",
+      "body": true,
+      "message": "docs(geo): fix typos in distance function docstring\n\n- Correct \"Retrun\" to \"Return\"\n- Correct \"euclidian\" to \"Euclidean\"\n- Correct \"distnace\" to \"distance",
+      "scores": {
+        "format": true,
+        "type": true,
+        "relevant": true,
+        "imperative": true,
+        "grounded": true,
+        "body": true
+      },
+      "invented": [],
+      "seconds": 1.6,
+      "ok": true,
+      "error": ""
+    },
+    {
+      "scenario": "user model + migration + tests",
+      "body": false,
+      "message": "feat(user): add user model and database migration",
+      "scores": {
+        "format": true,
+        "type": true,
+        "relevant": true,
+        "imperative": true,
+        "grounded": true
+      },
+      "invented": [],
+      "seconds": 0.9,
+      "ok": true,
+      "error": ""
+    },
+    {
+      "scenario": "user model + migration + tests",
+      "body": true,
+      "message": "feat(models): add user entity and database migration\n\n- Create User dataclass with id, email, and active status\n- Add SQL migration to create the users table\n- Implement unit tests for User model defaults",
+      "scores": {
+        "format": true,
+        "type": true,
+        "relevant": true,
+        "imperative": true,
+        "grounded": true,
+        "body": true
+      },
+      "invented": [],
+      "seconds": 1.8,
+      "ok": true,
+      "error": ""
+    },
+    {
+      "scenario": "rename calc_total \u2192 compute_total",
+      "body": false,
+      "message": "refactor(billing)!: rename calc_total to compute_total",
+      "scores": {
+        "format": true,
+        "type": true,
+        "relevant": true,
+        "imperative": true,
+        "grounded": true
+      },
+      "invented": [],
+      "seconds": 1.0,
+      "ok": true,
+      "error": ""
+    },
+    {
+      "scenario": "rename calc_total \u2192 compute_total",
+      "body": true,
+      "message": "refactor(billing)!: rename calc_total to compute_total\n\n- Rename `calc_total` to `compute_total` in `billing.py`\n- Update `invoice.py` to import and use the new function name\n- Update internal calls within `invoice.py`\n\nBREAKING CHANGE: The `calc_total` function has been renamed to `compute_total`. External callers must update their references.",
+      "scores": {
+        "format": true,
+        "type": true,
+        "relevant": true,
+        "imperative": true,
+        "grounded": true,
+        "body": true
+      },
+      "invented": [],
+      "seconds": 2.8,
+      "ok": true,
+      "error": ""
+    },
+    {
+      "scenario": "timezone bug \u2192 UTC",
+      "body": false,
+      "message": "fix(stamp): use timezone-aware datetime for now_iso",
+      "scores": {
+        "format": true,
+        "type": true,
+        "relevant": true,
+        "imperative": true,
+        "grounded": true
+      },
+      "invented": [],
+      "seconds": 0.8,
+      "ok": true,
+      "error": ""
+    },
+    {
+      "scenario": "timezone bug \u2192 UTC",
+      "body": true,
+      "message": "fix(stamp): use UTC timezone for now_iso\n\n- Import timezone from datetime module\n- Update now_iso to use datetime.now(timezone.utc)\n- Ensure consistent UTC timestamps in ISO format",
+      "scores": {
+        "format": true,
+        "type": true,
+        "relevant": true,
+        "imperative": true,
+        "grounded": true,
+        "body": true
+      },
+      "invented": [],
+      "seconds": 1.5,
+      "ok": true,
+      "error": ""
+    },
+    {
+      "scenario": "Docker base image bump",
+      "body": false,
+      "message": "build: upgrade base image to python:3.12-slim",
+      "scores": {
+        "format": true,
+        "type": true,
+        "relevant": true,
+        "imperative": true,
+        "grounded": true
+      },
+      "invented": [],
+      "seconds": 0.8,
+      "ok": true,
+      "error": ""
+    },
+    {
+      "scenario": "Docker base image bump",
+      "body": true,
+      "message": "build: upgrade base python image to 3.12\n\n- Update the base image from python:3.11-slim to python:3.12-slim\n- Ensure the application uses the latest stable Python version for production",
+      "scores": {
+        "format": true,
+        "type": true,
+        "relevant": true,
+        "imperative": true,
+        "grounded": true,
+        "body": true
+      },
+      "invented": [],
+      "seconds": 1.7,
+      "ok": true,
+      "error": ""
+    },
+    {
+      "scenario": "fix buried after a huge data file",
+      "body": false,
+      "message": "fix(zz_core): handle division by zero in ratio function",
+      "scores": {
+        "format": true,
+        "type": true,
+        "relevant": true,
+        "imperative": true,
+        "grounded": true
+      },
+      "invented": [],
+      "seconds": 2.2,
+      "ok": true,
+      "error": ""
+    },
+    {
+      "scenario": "fix buried after a huge data file",
+      "body": true,
+      "message": "fix(zz_core): handle division by zero in ratio function\n\n- Add a check to return 0.0 when the denominator is zero\n- Prevent ZeroDivisionError in the ratio calculation\n- Add a new fixture file with sample data for testing",
+      "scores": {
+        "format": true,
+        "type": true,
+        "relevant": true,
+        "imperative": true,
+        "grounded": true,
+        "body": true
+      },
+      "invented": [],
+      "seconds": 1.8,
+      "ok": true,
+      "error": ""
+    },
+    {
+      "scenario": "breaking: remove timeout parameter",
+      "body": false,
+      "message": "refactor(mailer)!: remove timeout parameter from send",
+      "scores": {
+        "format": true,
+        "type": true,
+        "relevant": true,
+        "imperative": true,
+        "grounded": true,
+        "breaking": true
+      },
+      "invented": [],
+      "seconds": 1.3,
+      "ok": true,
+      "error": ""
+    },
+    {
+      "scenario": "breaking: remove timeout parameter",
+      "body": true,
+      "message": "feat(mailer)!: remove timeout parameter from send\n\n- Remove the `timeout` parameter from the `send` function signature.\n- Update the return dictionary to exclude the `timeout` key.\n\nBREAKING CHANGE: The `send` function no longer accepts a `timeout` parameter.",
+      "scores": {
+        "format": true,
+        "type": true,
+        "relevant": true,
+        "imperative": true,
+        "grounded": true,
+        "breaking": true,
+        "body": true
+      },
+      "invented": [],
+      "seconds": 2.0,
+      "ok": true,
+      "error": ""
+    },
+    {
+      "scenario": "staged git revert",
+      "body": false,
+      "message": "revert: enable verbose debug logging\n\nThis reverts commit 98cca73503f9286c5f861cfd19351848c8cadb3f.",
+      "scores": {
+        "format": true,
+        "type": true,
+        "relevant": true,
+        "imperative": true,
+        "grounded": true
+      },
+      "invented": [],
+      "seconds": 0.1,
+      "ok": true,
+      "error": ""
+    },
+    {
+      "scenario": "staged git revert",
+      "body": true,
+      "message": "revert: enable verbose debug logging\n\nThis reverts commit 98cca73503f9286c5f861cfd19351848c8cadb3f.",
+      "scores": {
+        "format": true,
+        "type": true,
+        "relevant": true,
+        "imperative": true,
+        "grounded": true,
+        "body": true
+      },
+      "invented": [],
+      "seconds": 0.1,
+      "ok": true,
+      "error": ""
+    },
+    {
+      "scenario": "trivial content change",
+      "body": false,
+      "message": "docs(notes): add note b",
+      "scores": {
+        "format": true,
+        "type": true,
+        "relevant": true,
+        "imperative": true,
+        "grounded": true
+      },
+      "invented": [],
+      "seconds": 0.6,
+      "ok": true,
+      "error": ""
+    },
+    {
+      "scenario": "trivial content change",
+      "body": true,
+      "message": "docs(notes): add note b\n\n- Add a new line to notes.txt\n- Include note b below note a",
+      "scores": {
+        "format": true,
+        "type": true,
+        "relevant": true,
+        "imperative": true,
+        "grounded": true,
+        "body": true
+      },
+      "invented": [],
+      "seconds": 1.1,
+      "ok": true,
+      "error": ""
+    },
+    {
+      "scenario": "feature + README mention",
+      "body": false,
+      "message": "feat(cli): add --json flag for machine-readable output",
+      "scores": {
+        "format": true,
+        "type": true,
+        "relevant": true,
+        "imperative": true,
+        "grounded": true
+      },
+      "invented": [],
+      "seconds": 0.9,
+      "ok": true,
+      "error": ""
+    },
+    {
+      "scenario": "feature + README mention",
+      "body": true,
+      "message": "feat(cli): add --json flag for machine-readable output\n\n- Add `--json` argument to the CLI parser\n- Update README with new usage instructions\n- Provide machine-readable output option",
+      "scores": {
+        "format": true,
+        "type": true,
+        "relevant": true,
+        "imperative": true,
+        "grounded": true,
+        "body": true
+      },
+      "invented": [],
+      "seconds": 1.6,
+      "ok": true,
+      "error": ""
+    },
+    {
+      "scenario": "remove deprecated feature",
+      "body": false,
+      "message": "refactor(export)!: remove deprecated export_xml function",
+      "scores": {
+        "format": true,
+        "type": true,
+        "relevant": true,
+        "imperative": true,
+        "grounded": true
+      },
+      "invented": [],
+      "seconds": 1.3,
+      "ok": true,
+      "error": ""
+    },
+    {
+      "scenario": "remove deprecated feature",
+      "body": true,
+      "message": "refactor(export)!: remove deprecated export_xml function\n\n- Remove `export_xml` function from `export.py`\n- Update `cli.py` to remove unused import\n- Clean up unused code to reduce maintenance overhead\n\nBREAKING CHANGE: The `export_xml` function has been removed.",
+      "scores": {
+        "format": true,
+        "type": true,
+        "relevant": true,
+        "imperative": true,
+        "grounded": true,
+        "body": true
+      },
+      "invented": [],
+      "seconds": 2.2,
+      "ok": true,
+      "error": ""
+    },
+    {
+      "scenario": "test-only edits",
+      "body": false,
+      "message": "test(math): use pytest parametrization for addition tests",
+      "scores": {
+        "format": true,
+        "type": true,
+        "relevant": true,
+        "imperative": true,
+        "grounded": true
+      },
+      "invented": [],
+      "seconds": 0.8,
+      "ok": true,
+      "error": ""
+    },
+    {
+      "scenario": "test-only edits",
+      "body": true,
+      "message": "test(math): use pytest parametrization for addition tests\n\n- Import pytest module\n- Replace single test case with parametrized test cases\n- Add test cases for positive and negative integers",
+      "scores": {
+        "format": true,
+        "type": true,
+        "relevant": true,
+        "imperative": true,
+        "grounded": true,
+        "body": true
+      },
+      "invented": [],
+      "seconds": 1.4,
+      "ok": true,
+      "error": ""
+    },
+    {
+      "scenario": "monorepo subfolder change",
+      "body": false,
+      "message": "feat(api): add limit parameter to list_users route",
+      "scores": {
+        "format": true,
+        "type": true,
+        "relevant": true,
+        "imperative": true,
+        "grounded": true
+      },
+      "invented": [],
+      "seconds": 0.8,
+      "ok": true,
+      "error": ""
+    },
+    {
+      "scenario": "monorepo subfolder change",
+      "body": true,
+      "message": "feat(api): add limit parameter to list_users\n\n- Add a `limit` parameter to the `list_users` function.\n- Update the return statement to slice the database results based on the limit.\n- Default the limit to 50 to prevent large data fetches.",
+      "scores": {
+        "format": true,
+        "type": true,
+        "relevant": true,
+        "imperative": true,
+        "grounded": true,
+        "body": true
+      },
+      "invented": [],
+      "seconds": 2.0,
+      "ok": true,
+      "error": ""
+    }
+  ]
+}

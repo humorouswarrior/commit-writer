@@ -1,0 +1,358 @@
+#!/usr/bin/env python3
+"""git-ai-commit — write a Conventional Commits message for your staged changes with the local LLM.
+
+  git ai-commit                  suggest a message, then: [y] commit  [e] edit  [r] regenerate  [n] cancel
+  git ai-commit -y               commit with the suggestion, no questions
+  git ai-commit --print          only print the message (for scripts / hooks)
+  git ai-commit --body           also write a short bullet-point body
+  git ai-commit --model coder    use a specific model (default: whichever is loaded, so no model swap)
+  git ai-commit --hint "why…"    extra context the diff can't show
+  git ai-commit --install-hook   pre-fill the message whenever you run a plain `git commit` in this repo
+  git ai-commit --uninstall-hook
+
+Needs the local server (`llm start`). Uses only the Python standard library.
+"""
+import argparse, json, os, re, subprocess, sys, tempfile, urllib.error, urllib.request
+
+URL = f"http://{os.environ.get('LLM_HOST', '127.0.0.1')}:{os.environ.get('LLM_PORT', '8080')}"
+MAX_DIFF_CHARS = 24000  # ~6k tokens: plenty for a commit, and read in a few seconds
+SKIP_DIFF = re.compile(r"(^|/)(package-lock\.json|yarn\.lock|pnpm-lock\.yaml|poetry\.lock|Cargo\.lock|"
+                       r"uv\.lock|go\.sum|composer\.lock)$|\.(min\.js|min\.css|map|svg|lock)$")
+HOOK_MARK = "# installed by git-ai-commit"
+TYPES = "feat, fix, docs, style, refactor, perf, test, build, ci, chore, revert"
+
+SYSTEM = f"""You write git commit messages in the Conventional Commits format.
+Rules:
+- First line: <type>(<optional scope>): <subject>
+- type is one of: {TYPES}
+  feat = new user-facing capability · fix = corrects a bug · docs = documentation only ·
+  style = formatting only, no logic change · refactor = restructures code without changing behaviour ·
+  perf = makes it faster or lighter · test = tests only · build = dependencies, packaging, Docker, build scripts ·
+  ci = CI configuration · chore = other maintenance (config files, .gitignore, tooling)
+- If the change can break existing users (a public function, parameter, CLI option, endpoint, config key or
+  file format is removed or renamed, or its behaviour changes incompatibly), put ! right before the colon,
+  e.g. "feat(api)!: remove timeout parameter from send". With a body, end it with a line
+  "BREAKING CHANGE: <what callers must change>".
+- scope: a short lowercase area name taken from the paths (e.g. api, docs, auth); omit it if unclear
+- subject: imperative mood ("add", not "added"), lowercase start, no trailing period, at most 72 characters
+- Describe WHAT changed and, if obvious, WHY. Mention the most important change even if other files are larger
+  (e.g. a bug fix next to a big data file). Never invent changes that are not in the diff.
+- Output only the commit message: no quotes, no code fences, no explanations."""
+CONVENTIONAL = re.compile(r"^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(\([^)\s]+\))?!?: \S")
+CODE_FIRST = re.compile(r"\.(py|js|jsx|ts|tsx|go|rs|java|kt|c|h|cc|cpp|hpp|cs|rb|php|swift|scala|sh|bash|fish|"
+                        r"sql|ya?ml|toml|ini|cfg)$|(^|/)(Dockerfile|Makefile|[^/]*\.gradle)$", re.I)
+PER_FILE_MIN = 2500  # when the diff is too big, every file still gets at least this many characters
+DATA_FILE_MAX, DATA_PREVIEW = 8000, 1500  # non-code file diffs above 8k chars are cut to a 1.5k preview
+
+
+def git(*args, check=True):
+    r = subprocess.run(["git", *args], capture_output=True, text=True)
+    if check and r.returncode != 0:
+        sys.exit(f"git-ai-commit: git {' '.join(args)} failed: {r.stderr.strip()}")
+    return r.stdout
+
+
+def staged_diff():
+    """Diff of the staged changes, budgeted PER FILE so one huge file can't hide the others."""
+    entries = []  # (status, [paths]) — renames keep both paths so git can show them as a rename
+    for line in git("diff", "--staged", "-M", "--name-status").splitlines():
+        parts = line.split("\t")
+        if len(parts) >= 2:
+            entries.append((parts[0], parts[1:]))
+    if not entries:
+        sys.exit("git-ai-commit: nothing staged. Stage changes first, e.g. `git add -p` or `git add <file>`.")
+    stat = git("diff", "--staged", "-M", "--stat")
+    skipped = [e[1][-1] for e in entries if SKIP_DIFF.search(e[1][-1])]
+    keep = [e for e in entries if not SKIP_DIFF.search(e[1][-1])][:200]
+    keep.sort(key=lambda e: not CODE_FIRST.search(e[1][-1]))  # source/config before data and docs (stable)
+    parts = [git("diff", "--staged", "-M", "--no-color", "-U2", "--", *paths) for _, paths in keep]
+    # big data/docs files (not code): a short preview is enough, so they can't crowd out the code change
+    parts = [p if len(p) <= DATA_FILE_MAX or CODE_FIRST.search(e[1][-1]) else
+             p[:DATA_PREVIEW].rsplit("\n", 1)[0] + f"\n[… {p.count(chr(10)) - p[:DATA_PREVIEW].count(chr(10))} more "
+             "lines of this non-code file omitted …]\n" for p, e in zip(parts, keep)]
+    if sum(map(len, parts)) > MAX_DIFF_CHARS:
+        cap = max(PER_FILE_MIN, MAX_DIFF_CHARS // max(len(parts), 1))
+        parts = [p if len(p) <= cap else
+                 p[:cap].rsplit("\n", 1)[0] + f"\n[… {p.count(chr(10)) - p[:cap].count(chr(10))} more lines of this "
+                 "file omitted …]\n" for p in parts]
+    diff = "".join(parts)
+    if len(diff) > MAX_DIFF_CHARS:
+        diff = diff[:MAX_DIFF_CHARS] + "\n[… diff truncated; use the file summary above for the rest …]"
+    note = f"\n(Generated/lock files changed, diff omitted: {', '.join(skipped)})" if skipped else ""
+    return f"Files changed:\n{stat}{note}\n\nDiff:\n{diff}"
+
+
+DEF_RE = re.compile(r"^([+-])\s*(?:async\s+)?(?:def|(?:export\s+)?(?:async\s+)?function)\s+([A-Za-z_]\w*)\s*\(([^)]*)\)")
+
+
+def param_names(params):
+    names = []
+    for p in params.split(","):
+        p = re.split(r"[=:]", p.strip(), maxsplit=1)[0].strip().lstrip("*").strip()
+        if p and p not in ("self", "cls"):
+            names.append(p)
+    return names
+
+
+def detect_breaking():
+    """Signature changes that break callers, found in the full staged diff (Python and JS/TS).
+    Returns (certain, notes): certain = removed parameters or removed public functions with no replacement."""
+    certain, notes = [], []
+    for _, paths in [(l.split("\t")[0], l.split("\t")[1:]) for l in
+                     git("diff", "--staged", "-M", "--name-status").splitlines() if "\t" in l]:
+        if not re.search(r"\.(py|js|jsx|ts|tsx|mjs)$", paths[-1]):
+            continue
+        removed, added = {}, {}
+        for line in git("diff", "--staged", "-M", "-U0", "--no-color", "--", *paths).splitlines():
+            m = DEF_RE.match(line)
+            if m and not line.startswith(("+++", "---")):
+                (removed if m.group(1) == "-" else added)[m.group(2)] = param_names(m.group(3))
+        for name, old in removed.items():
+            if name.startswith("_"):
+                continue  # private by convention
+            if name in added:
+                gone = [p for p in old if p not in added[name]]
+                if gone:
+                    certain.append(f"`{name}()` no longer accepts {', '.join(gone)} (in {paths[-1]})")
+            elif not [n for n in added if n not in removed]:
+                certain.append(f"public function `{name}()` was removed (in {paths[-1]})")
+            else:
+                notes.append(f"`{name}()` was removed or renamed in {paths[-1]}; external callers may break")
+    return certain, notes
+
+
+PATH_KINDS = [  # (type, pattern): used only when EVERY staged file matches one kind
+    ("ci", re.compile(r"(^|/)(\.github/workflows/|\.gitlab-ci\.yml$|\.circleci/|Jenkinsfile$|azure-pipelines\.ya?ml$|"
+                      r"\.travis\.yml$|bitbucket-pipelines\.yml$)")),
+    ("test", re.compile(r"(^|/)(tests?/|__tests__/|test_[^/]+\.py$|[^/]+_test\.(py|go)$|[^/]+\.(spec|test)\.[jt]sx?$)")),
+    ("docs", re.compile(r"(^|/)docs?/|\.(md|rst|adoc)$|(^|/)(LICENSE|AUTHORS|CHANGELOG)[^/]*$", re.I)),
+    ("build", re.compile(r"(^|/)(Dockerfile[^/]*|docker-compose[^/]*\.ya?ml|requirements[^/]*\.txt|pyproject\.toml|"
+                         r"setup\.(py|cfg)|package\.json|go\.mod|Cargo\.toml|Gemfile|pom\.xml|[^/]*\.gradle|"
+                         r"Makefile|CMakeLists\.txt|\.dockerignore)$")),
+]
+
+
+def path_hint():
+    """'All changed files are CI configuration' style hint from the staged paths alone."""
+    paths = [l.split("\t")[-1] for l in git("diff", "--staged", "-M", "--name-status").splitlines() if "\t" in l]
+    for kind, rx in PATH_KINDS:
+        if paths and all(rx.search(p) for p in paths):
+            what = {"ci": "CI configuration", "build": "build/dependency configuration"}.get(kind, kind + " files")
+            return f"Every changed file is {what}, " \
+                   f"so the type is most likely '{kind}'."
+    return ""
+
+
+def special_state():
+    """A revert or merge in progress needs git's own wording, not a guess from the diff."""
+    gitdir = git("rev-parse", "--git-dir").strip()
+    if os.path.exists(os.path.join(gitdir, "MERGE_HEAD")):
+        sys.exit("git-ai-commit: a merge is in progress. Use git's prepared merge message: run `git commit` "
+                 "(without -m).")
+    if os.path.exists(os.path.join(gitdir, "REVERT_HEAD")):
+        full = git("rev-parse", "REVERT_HEAD").strip()
+        original = git("log", "-1", "--format=%s", "REVERT_HEAD").strip()
+        desc = re.sub(r"^\w+(\([^)]*\))?!?:\s*", "", original)
+        return f"revert: {desc}"[:72].rstrip(), f"This reverts commit {full}."
+    return None
+
+
+def pick_model(requested):
+    if requested:
+        return requested
+    try:
+        data = json.load(urllib.request.urlopen(URL + "/models", timeout=5))["data"]
+    except (urllib.error.URLError, OSError, ValueError, KeyError):
+        sys.exit(f"git-ai-commit: no local LLM server at {URL}. Start it with: llm start")
+    loaded = [m["id"] for m in data if m.get("status", {}).get("value", "loaded") == "loaded"]
+    return loaded[0] if loaded else "fast"  # nothing loaded: fast is the quick model for this job
+
+
+def generate(context, model, body, hint, breaking=((), ())):
+    certain, notes = breaking
+    task = ("Write the commit message: the first line, then a blank line, then 2–5 short '- ' bullet points "
+            "explaining the important changes." if body else "Write only the first line of the commit message.")
+    if certain:
+        task += ("\nThis is a BREAKING CHANGE (" + "; ".join(certain) + "). Put ! before the colon"
+                 + (" and end the body with a 'BREAKING CHANGE: ...' line." if body else "."))
+    elif notes:
+        task += "\nPossibly breaking for external callers: " + "; ".join(notes) + \
+                ". Use ! only if this is a public API."
+    kind_hint = path_hint()
+    if kind_hint:
+        task += "\n" + kind_hint
+    if hint:
+        task += f"\nExtra context from the author: {hint}"
+    messages = [{"role": "system", "content": SYSTEM}, {"role": "user", "content": f"{context}\n\n{task}"}]
+    message = ""
+    for _ in range(2):  # one retry if the subject isn't valid Conventional Commits
+        message = clean(ask(model, messages, 600 if body else 200), body)
+        if CONVENTIONAL.match(message):
+            return mark_breaking(message, certain, body)
+        messages += [{"role": "assistant", "content": message},
+                     {"role": "user", "content": "That first line is not in the required format "
+                      "'<type>(<optional scope>): <subject>' with a type from the list. Answer again."}]
+    if message and not CONVENTIONAL.match(message):  # last resort: keep the text, make the format valid
+        message = "chore: " + message[0].lower() + message[1:]
+        message = message.split("\n", 1)[0][:72].rsplit(" ", 1)[0] + ("\n" + message.split("\n", 1)[1]
+                                                                       if "\n" in message else "")
+    return mark_breaking(message, certain, body)
+
+
+def mark_breaking(message, certain, body):
+    """Enforce the Conventional Commits breaking-change markers when the detector is certain."""
+    if not certain or not message:
+        return message
+    subject, sep, rest = message.partition("\n")
+    if not re.match(r"^\w+(\([^)]*\))?!:", subject):
+        subject = re.sub(r"^(\w+(?:\([^)]*\))?):", r"\1!:", subject, count=1)
+    if body and "BREAKING CHANGE" not in rest:
+        rest = (rest.rstrip() + "\n\n" if rest.strip() else "") + "BREAKING CHANGE: " + "; ".join(certain)
+    return subject + ("\n\n" + rest.strip() if rest.strip() else "")
+
+
+def ask(model, messages, max_tokens):
+    req = {"model": model, "temperature": 0.3, "max_tokens": max_tokens, "messages": messages,
+           # no long reasoning for a commit message: Qwen/Gemma skip thinking, gpt-oss thinks briefly
+           "chat_template_kwargs": {"enable_thinking": False, "reasoning_effort": "low"}}
+    r = urllib.request.Request(URL + "/v1/chat/completions", json.dumps(req).encode(),
+                               {"Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(r, timeout=300) as resp:
+            return json.load(resp)["choices"][0]["message"]["content"] or ""
+    except urllib.error.HTTPError as e:
+        sys.exit(f"git-ai-commit: server error {e.code}: {e.read().decode(errors='replace')[:200]}")
+    except (urllib.error.URLError, OSError) as e:
+        sys.exit(f"git-ai-commit: cannot reach {URL} ({e}). Start the server with: llm start")
+
+
+def clean(text, body):
+    text = re.sub(r"<think>.*?</think>", "", text, flags=re.S).strip()
+    text = re.sub(r"^```[a-z]*\n?|```$", "", text.strip(), flags=re.M).strip()
+    text = re.sub(r"^(commit message|message)\s*:\s*", "", text, flags=re.I).strip().strip('"\'`').strip()
+    lines = text.splitlines() or [""]
+    subject = lines[0].strip().rstrip(".")
+    if len(subject) > 72:
+        subject = subject[:72].rsplit(" ", 1)[0]
+    if not body:
+        return subject
+    rest = "\n".join(l.rstrip() for l in lines[1:]).strip()
+    return f"{subject}\n\n{rest}" if rest else subject
+
+
+def edit(message):
+    with tempfile.NamedTemporaryFile("w+", suffix=".gitcommit", delete=False) as f:
+        f.write(message + "\n")
+        path = f.name
+    editor = git("var", "GIT_EDITOR").strip() or os.environ.get("EDITOR", "nano")
+    subprocess.call(f'{editor} "{path}"', shell=True)
+    with open(path) as f:
+        edited = "\n".join(l for l in f.read().splitlines() if not l.startswith("#")).strip()
+    os.unlink(path)
+    return edited
+
+
+def commit(message):
+    r = subprocess.run(["git", "commit", "-F", "-"], input=message + "\n", text=True)
+    sys.exit(r.returncode)
+
+
+def hook_path():
+    return os.path.join(git("rev-parse", "--git-path", "hooks").strip(), "prepare-commit-msg")
+
+
+def install_hook():
+    path = hook_path()
+    if os.path.exists(path) and HOOK_MARK not in open(path).read():
+        sys.exit(f"git-ai-commit: {path} already exists and wasn't created by git-ai-commit; not touching it.")
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w") as f:
+        f.write(f"""#!/bin/sh
+{HOOK_MARK}
+# Pre-fill the commit message from the local LLM for a plain `git commit`.
+# Skipped for -m/-F messages, merges, amends and squashes, or if the server is down.
+[ -n "$2" ] && exit 0
+msg="$(git ai-commit --print 2>/dev/null)" || exit 0
+[ -n "$msg" ] || exit 0
+{{ printf '%s\\n' "$msg"; cat "$1"; }} > "$1.ai" && mv "$1.ai" "$1"
+""")
+    os.chmod(path, 0o755)
+    print(f"installed {path}\nnow a plain `git commit` opens your editor with a suggested message.")
+
+
+def uninstall_hook():
+    path = hook_path()
+    if os.path.exists(path) and HOOK_MARK in open(path).read():
+        os.remove(path)
+        print(f"removed {path}")
+    else:
+        print("no git-ai-commit hook installed here")
+
+
+def main():
+    p = argparse.ArgumentParser(prog="git ai-commit", description="Commit messages from the local LLM.",
+                                formatter_class=argparse.RawDescriptionHelpFormatter, epilog=__doc__.split("\n\n")[1])
+    p.add_argument("-y", "--yes", action="store_true", help="commit without asking")
+    p.add_argument("-p", "--print", action="store_true", help="only print the message")
+    p.add_argument("-b", "--body", action="store_true", help="add a short bullet-point body")
+    p.add_argument("-m", "--model", help="coder, fast or chat (default: the loaded model)")
+    p.add_argument("--hint", help="extra context for the model (e.g. the reason for the change)")
+    p.add_argument("--install-hook", action="store_true", help="pre-fill messages for plain `git commit`")
+    p.add_argument("--uninstall-hook", action="store_true", help="remove that hook")
+    a = p.parse_args()
+
+    if git("rev-parse", "--is-inside-work-tree", check=False).strip() != "true":
+        sys.exit("git-ai-commit: not inside a git repository")
+    if a.install_hook:
+        return install_hook()
+    if a.uninstall_hook:
+        return uninstall_hook()
+
+    state = special_state()
+    if state:  # revert in progress: git's own facts, no model needed
+        context, model = None, None
+        message = f"{state[0]}\n\n{state[1]}"
+    else:
+        context = staged_diff()
+        model = pick_model(a.model)
+        if not a.print:
+            print(f"asking {model}…", file=sys.stderr)
+        breaking = detect_breaking()
+        message = generate(context, model, a.body, a.hint, breaking)
+    if not message:
+        sys.exit("git-ai-commit: the model returned an empty message; try again or use --model coder")
+
+    if a.print:
+        print(message)
+        return
+    if a.yes:
+        commit(message)
+    if not sys.stdin.isatty():
+        sys.exit("git-ai-commit: not a terminal; use --yes to commit or --print to just print")
+
+    while True:
+        print(f"\n\033[1m{message}\033[0m\n")
+        choice = input("[y] commit  [e] edit  [r] regenerate  [n] cancel > ").strip().lower()[:1]
+        if choice == "y":
+            commit(message)
+        elif choice == "e":
+            edited = edit(message)
+            if not edited:
+                print("empty message: keeping the previous one")
+            message = edited or message
+        elif choice == "r":
+            if context is None:
+                print("a revert message comes from git's own data; nothing to regenerate")
+                continue
+            print(f"asking {model}…", file=sys.stderr)
+            message = generate(context, model, a.body, a.hint, breaking) or message
+        elif choice in ("n", "q"):
+            print("cancelled, nothing committed")
+            return
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except KeyboardInterrupt:
+        sys.exit("\ncancelled")
