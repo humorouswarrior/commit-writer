@@ -2,13 +2,15 @@
 
 # Commit Message Writer: `git ai-commit`
 
-[![CI](https://github.com/humorouswarrior/commit-writer/actions/workflows/ci.yml/badge.svg)](https://github.com/humorouswarrior/commit-writer/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+[![CI](https://github.com/humorouswarrior/commit-writer/actions/workflows/ci.yml/badge.svg)](https://github.com/humorouswarrior/commit-writer/actions/workflows/ci.yml) [![Live demo](https://img.shields.io/badge/live%20demo-try%20it-e0a85a)](https://tools.130-210-42-157.sslip.io/) [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
 > **TL;DR**
 >
 > - **What:** `git ai-commit` writes a Conventional Commits message for what you staged, with a local LLM.
 > - **Why trust it:** 52 of 52 scenarios on every model (45 of 52 before tuning): per-file diff budgets, revert and merge handling, breaking changes found from signature diffs.
 > - **Try it:** `git add -p && git ai-commit` (`--body` adds bullet points).
+
+**▶ [Try the live demo](https://tools.130-210-42-157.sslip.io/)**: paste a diff and get a Conventional Commits message (through [llm-mcp](https://github.com/humorouswarrior/llm-mcp)'s playground). The demo runs on a free cloud model; run it yourself and it uses your own llama.cpp server (or the cloud, if you give it a key).
 
 **Project 1.1** from [PROJECT-IDEAS](https://github.com/humorouswarrior/llamacpp-setup/blob/main/docs/PROJECT-IDEAS.md#level-1--starter-an-afternoon). It writes a [Conventional Commits](https://www.conventionalcommits.org/) message for your staged changes using your **local** LLM. Nothing leaves your machine.
 
