@@ -1,6 +1,6 @@
 # Commit Message Writer: `git ai-commit`
 
-**Project 1.1** from [PROJECT-IDEAS](../../docs/PROJECT-IDEAS.md#level-1--starter-an-afternoon). It writes a [Conventional Commits](https://www.conventionalcommits.org/) message for your staged changes using your **local** LLM. Nothing leaves your machine.
+**Project 1.1** from [PROJECT-IDEAS](https://github.com/humorouswarrior/llamacpp-setup/blob/main/docs/PROJECT-IDEAS.md#level-1--starter-an-afternoon). It writes a [Conventional Commits](https://www.conventionalcommits.org/) message for your staged changes using your **local** LLM. Nothing leaves your machine.
 
 > 🧭 **Step-by-step guide:** **[HOW-TO-USE.md](HOW-TO-USE.md)** covers first use, the everyday workflow, recipes, the hook, scripting and troubleshooting.
 
@@ -178,4 +178,4 @@ python3 projects/commit-writer/tests/test_git_ai_commit.py Offline   # 18 withou
 - **Ticket numbers:** read the branch name (`feature/ABC-123-…`) and add `Refs: ABC-123`.
 - **House style:** feed `git log --format=%s -20` as examples so it copies your repo's conventions.
 - **More languages** for breaking-change detection (Go, Rust, Java signatures).
-- **Next project:** [2.1 pre-commit code reviewer](../../docs/PROJECT-IDEAS.md#level-2--intermediate-a-weekend) can reuse the per-file diff budgeting.
+- **Next project:** [2.1 pre-commit code reviewer](https://github.com/humorouswarrior/llamacpp-setup/blob/main/docs/PROJECT-IDEAS.md#level-2--intermediate-a-weekend) can reuse the per-file diff budgeting.
