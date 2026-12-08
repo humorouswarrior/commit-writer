@@ -1,5 +1,7 @@
 # Commit Message Writer: `git ai-commit`
 
+[![CI](https://github.com/humorouswarrior/commit-writer/actions/workflows/ci.yml/badge.svg)](https://github.com/humorouswarrior/commit-writer/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+
 **Project 1.1** from [PROJECT-IDEAS](https://github.com/humorouswarrior/llamacpp-setup/blob/main/docs/PROJECT-IDEAS.md#level-1--starter-an-afternoon). It writes a [Conventional Commits](https://www.conventionalcommits.org/) message for your staged changes using your **local** LLM. Nothing leaves your machine.
 
 > 🧭 **Step-by-step guide:** **[HOW-TO-USE.md](HOW-TO-USE.md)** covers first use, the everyday workflow, recipes, the hook, scripting and troubleshooting.
