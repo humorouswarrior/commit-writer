@@ -71,6 +71,36 @@ def llm_body(body):
     if "gpt-oss" in CLOUD_MODEL:
         body["reasoning_effort"] = "low"
     return body
+
+
+def rate_limit_wait(status, headers, detail, attempt):
+    """Seconds to wait before retrying a cloud request that got HTTP 429, or None to give up. Uses Retry-After or
+    the "try again in 1.5s" hint in the message; waits at most a minute, four times per request."""
+    if status != 429 or backend() != "cloud" or attempt >= 4:
+        return None
+    try:
+        wait = float(headers.get("retry-after") or 0)
+    except ValueError:
+        wait = 0
+    m = re.search(r"try again in (?:(\d+)m)?([\d.]+)(ms|s)", detail or "")
+    if m:
+        wait = max(wait, int(m.group(1) or 0) * 60 + float(m.group(2)) / (1000 if m.group(3) == "ms" else 1))
+    return min(max(wait, 1.0) + 0.5, 60.0)
+
+
+def llm_open(req, timeout):
+    """urlopen for a model request, retrying a cloud API's rate limit (HTTP 429) after the wait it asks for."""
+    import time as _time
+    for attempt in range(5):
+        try:
+            return urllib.request.urlopen(req, timeout=timeout)
+        except urllib.error.HTTPError as e:
+            detail = e.read().decode(errors="replace")
+            wait = rate_limit_wait(e.code, e.headers, detail, attempt)
+            if wait is None:
+                e.detail = detail
+                raise
+            _time.sleep(wait)
 MAX_DIFF_CHARS = 24000  # ~6k tokens: plenty for a commit, and read in a few seconds
 SKIP_DIFF = re.compile(r"(^|/)(package-lock\.json|yarn\.lock|pnpm-lock\.yaml|poetry\.lock|Cargo\.lock|"
                        r"uv\.lock|go\.sum|composer\.lock)$|\.(min\.js|min\.css|map|svg|lock)$")
@@ -275,10 +305,10 @@ def ask(model, messages, max_tokens):
            "chat_template_kwargs": {"enable_thinking": False, "reasoning_effort": "low"}}
     r = urllib.request.Request(llm_url() + "/v1/chat/completions", json.dumps(llm_body(req)).encode(), llm_headers())
     try:
-        with urllib.request.urlopen(r, timeout=300) as resp:
+        with llm_open(r, 300) as resp:
             return json.load(resp)["choices"][0]["message"]["content"] or ""
     except urllib.error.HTTPError as e:
-        sys.exit(f"git-ai-commit: server error {e.code}: {e.read().decode(errors='replace')[:200]}")
+        sys.exit(f"git-ai-commit: server error {e.code}: {getattr(e, 'detail', '')[:200]}")
     except (urllib.error.URLError, OSError) as e:
         sys.exit(f"git-ai-commit: cannot reach {URL} ({e}). Start the server with: llm start")
 
